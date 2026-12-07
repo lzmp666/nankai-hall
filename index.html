@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050a11">
+<meta name="description" content="日新智造 · 南开津南图书馆 AI 微缩沙盘，完全离线的 3D 线上展厅。">
+<title>日新智造 · 南开津南图书馆 AI 微缩沙盘</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ========== 加载层 ========== -->
+<div class="loader" id="loader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="展厅加载进度">
+  <div class="loader-glow"></div>
+  <div class="loader-inner">
+    <div class="loader-mark" aria-hidden="true">
+      <svg viewBox="0 0 96 96" fill="none">
+        <path d="M48 8 84 27 48 46 12 27 48 8Z" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M12 27v35l36 19V46L12 27Z" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M84 27v35L48 81V46l36-19Z" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M26 34v18M38 40v18M60 56v18M72 50v18" stroke="currentColor" stroke-width="1" opacity=".55"/>
+      </svg>
+    </div>
+    <div class="loader-eyebrow">日新智造 <span>/</span> OFFLINE EXHIBITION</div>
+    <h1 class="loader-title">正在构建数字展厅</h1>
+    <div class="loader-bar"><i id="loadBar"></i></div>
+    <div class="loader-meta">
+      <span id="loadText">装载离线三维引擎</span>
+      <b id="loadPct">0%</b>
+    </div>
+    <div class="loader-foot">南开津南图书馆 · AI 微缩沙盘 · 1:1000</div>
+  </div>
+</div>
+
+<!-- ========== 三维舞台 ========== -->
+<main class="stage" id="stage">
+  <canvas id="view" aria-label="南开津南图书馆微缩模型三维视图"></canvas>
+  <div class="stage-vignette" aria-hidden="true"></div>
+  <div class="stage-grain" aria-hidden="true"></div>
+  <div class="stage-scan" aria-hidden="true"></div>
+  <div class="hotspot-layer" id="hotspotLayer" aria-label="模型讲解热点"></div>
+</main>
+
+<!-- ========== 顶部 ========== -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M24 4 44 14 24 24 4 14 24 4Z" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M4 14v19l20 11V24L4 14Z" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M44 14v19L24 44V24l20-10Z" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M15 19v9M24 24v11M33 19v9" stroke="currentColor" stroke-width=".9" opacity=".65"/>
+      </svg>
+    </div>
+    <div class="brand-copy">
+      <div class="brand-kicker">日新智造 <span>·</span> DIGITAL MINIATURE</div>
+      <h1>南开津南图书馆 <em>AI 微缩沙盘</em></h1>
+      <p>1:1000 · 3D 打印 × 手工上色 · 全离线 3D 展厅</p>
+    </div>
+  </div>
+  <div class="top-status">
+    <div class="fps-chip" id="fpsChip" title="实时渲染帧率">
+      <i class="fps-dot"></i><span id="fpsValue">--</span><small>FPS</small>
+    </div>
+    <div class="offline-chip">
+      <span class="offline-dot"></span>
+      <span>离线展厅</span>
+      <b>OFFLINE</b>
+    </div>
+  </div>
+</header>
+
+<!-- ========== 左侧控制台 ========== -->
+<aside class="control-panel" aria-label="展厅控制台">
+  <div class="panel-heading">
+    <span>观展控制</span>
+    <small>CONTROL</small>
+  </div>
+
+  <section class="section">
+    <div class="section-label"><span>视角</span><small>VIEW</small></div>
+    <div class="view-grid" id="viewGrid">
+      <button class="ctrl-btn view-btn is-active" type="button" data-view="front" title="正面视角（快捷键 1）">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5 10 4l7 3.5v7L10 18l-7-3.5v-7Z"/><path d="M3 7.5 10 11l7-3.5M10 11v7"/></svg>
+        <span>正面</span>
+      </button>
+      <button class="ctrl-btn view-btn" type="button" data-view="side" title="侧面视角（快捷键 2）">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5 10 3l6 2.5v9L10 17l-6-2.5v-9Z"/><path d="M4 5.5 10 8l6-2.5M10 8v9"/></svg>
+        <span>侧面</span>
+      </button>
+      <button class="ctrl-btn view-btn" type="button" data-view="aerial" title="鸟瞰视角（快捷键 3）">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 14.5 10 10l8 4.5-8 4.5-8-4.5Z"/><path d="M2 10 10 5.5 18 10M2 5.5 10 1l8 4.5"/></svg>
+        <span>鸟瞰</span>
+      </button>
+      <button class="ctrl-btn view-btn" type="button" data-view="badge" title="校徽细节（快捷键 4）">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.2"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2"/></svg>
+        <span>校徽</span>
+      </button>
+      <button class="ctrl-btn view-btn" type="button" data-view="roof" title="屋面细节（快捷键 5）">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 12 10 5l8 7"/><path d="M4 10.5V17h12v-6.5M8 17v-4h4v4"/><path d="m12 4 4 4"/></svg>
+        <span>屋面</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="section palette-section">
+    <div class="section-label"><span>配色</span><small>TRUE COLOR</small></div>
+    <div class="palette-switch" id="paletteSwitch" role="group" aria-label="模型配色方案">
+      <button class="palette-btn is-active" type="button" data-palette="real" aria-pressed="true" title="真楼原色：按真实建筑照片逐区取样">
+        <span class="palette-dot palette-true" aria-hidden="true"></span>
+        <span>真楼原色<em>1:1</em></span>
+      </button>
+      <button class="palette-btn" type="button" data-palette="white" aria-pressed="false" title="白模：现有黏土白">
+        <span class="palette-dot palette-white" aria-hidden="true"></span>
+        <span>白模</span>
+      </button>
+      <button class="palette-btn sample-btn" id="sampleOpen" type="button" aria-haspopup="dialog" title="查看逐区取色来源、坐标与色值">
+        <span class="sample-i" aria-hidden="true">i</span>
+        <span>取色说明</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="secondary-tools">
+    <section class="section">
+      <div class="section-label"><span>显示</span><small>DISPLAY</small></div>
+      <div class="segmented" id="displayMode">
+        <button class="seg-btn is-active" type="button" data-mode="solid" aria-pressed="true">
+          <span class="seg-dot"></span>实体
+        </button>
+        <button class="seg-btn" type="button" data-mode="wire" aria-pressed="false">
+          <span class="seg-grid"></span>线框
+        </button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>动态</span><small>MOTION</small></div>
+      <div class="motion-list">
+        <button class="toggle-btn" id="cruiseBtn" type="button" aria-pressed="false">
+          <span class="toggle-icon">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 8A6 6 0 1 1 12 3.2"/><path d="M15.5 2.5V8h-5.5"/></svg>
+          </span>
+          <span class="toggle-copy"><b>自动巡航</b><small>环绕展台</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button class="toggle-btn" id="explodeBtn" type="button" aria-pressed="false">
+          <span class="toggle-icon">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 7 4v8l-7 4-7-4V6l7-4Z"/><path d="M3 6l7 4 7-4M10 10v8"/></svg>
+          </span>
+          <span class="toggle-copy"><b>分件爆炸</b><small>分层示意</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <button class="shot-btn" id="shotBtn" type="button" title="将三维画面保存为 PNG（快捷键 S）">
+      <span class="shot-icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20"><path d="M3 6.5h3l1.5-2h5l1.5 2h3v9H3v-9Z"/><circle cx="10" cy="11" r="3.2"/></svg>
+      </span>
+      <span class="shot-label">截图留存</span>
+      <small>PNG</small>
+    </button>
+  </div>
+</aside>
+
+<!-- ========== 右侧展品档案 ========== -->
+<aside class="spec-card" aria-label="展品档案">
+  <div class="spec-head">
+    <div>
+      <div class="spec-eyebrow">EXHIBIT <b>001</b></div>
+      <h2>南开津南图书馆</h2>
+    </div>
+    <div class="spec-seal">NKU</div>
+  </div>
+  <p class="spec-desc">以 1:1000 微缩尺度，把校园地标压缩进掌心。白色光敏树脂打印，手工分色上色，再以本地 WebGL 重建为可漫游的数字展品。</p>
+  <dl class="spec-grid">
+    <div><dt>模型比例</dt><dd>1 : 1000</dd></div>
+    <div><dt>包络尺寸</dt><dd>166 × 100 × 43 <small>mm</small></dd></div>
+    <div><dt>网格规模</dt><dd>89,313 <small>三角面</small></dd></div>
+    <div><dt>制作方式</dt><dd>3D 打印 + 上色</dd></div>
+  </dl>
+  <button class="process-btn" id="processBtn" type="button">
+    <span>
+      <small>BEHIND THE MODEL</small>
+      AI 设计过程 · 制作档案
+    </span>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+  </button>
+</aside>
+
+<!-- ========== 右下角对比卡 ========== -->
+<button class="compare-card" id="compareOpen" type="button" aria-label="展开真楼与打印件对比大图">
+  <span class="cmp-thumb">
+    <img src="assets/photos/compare_1.jpg" alt="打印模型与真实建筑同框对比" loading="lazy">
+    <span class="cmp-badge">真楼 / 打印件</span>
+  </span>
+  <span class="cmp-copy">
+    <small>REAL × MINIATURE</small>
+    <b>真楼 vs 打印件</b>
+    <span>点击展开大图 <i>↗</i></span>
+  </span>
+</button>
+
+<!-- ========== 左下角比例尺 ========== -->
+<div class="scale-panel" aria-label="模型比例与包络尺寸">
+  <div class="scale-info">
+    <b>1:1000</b>
+    <span>包络 166 × 100 × 43 mm</span>
+  </div>
+  <div class="scale-ruler" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i>
+  </div>
+  <div class="scale-ticks" aria-hidden="true"><span>0</span><span>50</span><span>100 m</span></div>
+</div>
+
+<!-- ========== 底部提示 ========== -->
+<footer class="hint-bar">
+  <div class="hint-line">
+    <span class="hint-mouse" aria-hidden="true"></span>
+    <span>左键旋转</span><i>·</i><span>滚轮缩放</span><i>·</i><span>右键平移</span><i>·</i><span>双击复位</span><i>·</i><span>1–5 切换视角</span>
+  </div>
+  <div class="hint-line hint-sub">
+    <span class="hint-color-dot" aria-hidden="true"></span>
+    <span>配色：真楼原色（1:1） / 白模</span><i>·</i><span>C 循环切换</span><i>·</i><span>可叠加线框与分件爆炸</span>
+  </div>
+</footer>
+
+<div class="explode-note" id="explodeNote" role="status">
+  <span class="note-pulse"></span>
+  <b>分件爆炸 · 视觉示意</b>
+  <span>按高度分层平移，非真实拆件结构</span>
+</div>
+
+<!-- ========== 热点详情面板 ========== -->
+<div class="panel-scrim" id="panelScrim"></div>
+<section class="detail-panel" id="detailPanel" aria-hidden="true" aria-labelledby="detailTitle" role="dialog" aria-modal="false">
+  <button class="panel-close" id="panelClose" type="button" aria-label="关闭讲解面板">
+    <svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg>
+  </button>
+  <div class="detail-media">
+    <img id="detailImage" src="" alt="">
+    <div class="detail-media-grad"></div>
+    <span class="detail-count" id="detailCount">01 / 04</span>
+    <span class="detail-tag" id="detailTag">屋面系统</span>
+  </div>
+  <div class="detail-body">
+    <div class="detail-kicker" id="detailKicker">HOTSPOT 01 / ROOF</div>
+    <h2 id="detailTitle">屋面太阳能板阵列</h2>
+    <p id="detailText"></p>
+    <div class="detail-foot">
+      <span class="detail-line"></span>
+      <span id="detailFoot">日新智造 · 模型细节</span>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 对比大图弹窗 ========== -->
+<div class="modal" id="compareModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+  <div class="modal-backdrop" data-close="compareModal"></div>
+  <div class="modal-card compare-modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">REAL BUILDING × 3D PRINT</div>
+        <h2 id="compareTitle">真楼 vs 打印件</h2>
+      </div>
+      <button class="modal-close" type="button" data-close="compareModal" aria-label="关闭对比大图">
+        <svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="compare-tabs" role="tablist" aria-label="对比照片选择">
+      <button class="cmp-tab is-active" type="button" data-compare="assets/photos/compare_1.jpg" data-caption="同框 01 · 建筑前广场" role="tab" aria-selected="true">同框 01</button>
+      <button class="cmp-tab" type="button" data-compare="assets/photos/compare_2.jpg" data-caption="同框 02 · 近距离立面" role="tab" aria-selected="false">同框 02</button>
+    </div>
+    <figure class="compare-figure">
+      <img id="compareImage" src="assets/photos/compare_1.jpg" alt="打印模型与真实建筑同框对比">
+      <figcaption>
+        <span id="compareCaption">同框 01 · 建筑前广场</span>
+        <span>把微缩模型带回真实建筑前，校准比例、体量与立面节奏。</span>
+      </figcaption>
+    </figure>
+    <div class="compare-strip">
+      <button type="button" class="cmp-thumb-btn is-active" data-compare="assets/photos/compare_1.jpg" data-caption="同框 01 · 建筑前广场">
+        <img src="assets/photos/compare_1.jpg" alt="对比照片一缩略图" loading="lazy">
+      </button>
+      <button type="button" class="cmp-thumb-btn" data-compare="assets/photos/compare_2.jpg" data-caption="同框 02 · 近距离立面">
+        <img src="assets/photos/compare_2.jpg" alt="对比照片二缩略图" loading="lazy">
+      </button>
+      <div class="cmp-note">
+        <b>同尺度校准</b>
+        <span>4096 × 3072 原片 · 页面内为离线优化副本</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== AI 过程弹窗 ========== -->
+<div class="modal" id="processModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="processTitle">
+  <div class="modal-backdrop" data-close="processModal"></div>
+  <div class="modal-card process-modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">BEHIND THE MODEL</div>
+        <h2 id="processTitle">从一句提示词，到一座掌心校园</h2>
+      </div>
+      <button class="modal-close" type="button" data-close="processModal" aria-label="关闭制作档案">
+        <svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="process-intro">
+      <p>以真实建筑测绘与照片为约束，用 AI 辅助完成软件选型、参数化构件生成与复杂轮廓清理；最终由 3D 打印、拼装和手工上色验证。AI 是加速器，不是替代品。</p>
+      <div class="process-stats">
+        <div><b>3</b><span>轮设计对话</span></div>
+        <div><b>89,313</b><span>最终三角面</span></div>
+        <div><b>1:1000</b><span>交付比例</span></div>
+      </div>
+    </div>
+    <div class="process-grid">
+      <figure>
+        <img data-src="assets/ai/ai_prompt_01.jpg" src="assets/ai/ai_prompt_01.jpg" alt="AI 辅助三维打印软件选型截图" loading="lazy">
+        <figcaption><b>01 / 工具选型</b><span>比较 Fusion 360、Rhino 与 Blender，确定全正交、可参数化的建模路线。</span></figcaption>
+      </figure>
+      <figure>
+        <img data-src="assets/ai/ai_prompt_02.jpg" src="assets/ai/ai_prompt_02.jpg" alt="AI 辅助参数化栏杆生成截图" loading="lazy">
+        <figcaption><b>02 / 栏杆生成</b><span>用脚本批量生成横杆与立柱，控制 0.2 mm 级打印余量。</span></figcaption>
+      </figure>
+      <figure>
+        <img data-src="assets/ai/ai_prompt_03.jpg" src="assets/ai/ai_prompt_03.jpg" alt="AI 辅助校徽轮廓布尔裁切截图" loading="lazy">
+        <figcaption><b>03 / 校徽清理</b><span>提取 16 边轮廓，逐层布尔裁切并修复星形碎片。</span></figcaption>
+      </figure>
+    </div>
+    <div class="process-foot">
+      <span>过程截图来自项目 AI 设计记录 · 随作品离线归档</span>
+      <span>日新智造 / 2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 取色说明弹窗 ========== -->
+<div class="modal" id="samplingModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="samplingTitle">
+  <div class="modal-backdrop" data-close="samplingModal"></div>
+  <div class="modal-card sampling-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">COLOR PROVENANCE · PHOTO + PRINT</div>
+        <h2 id="samplingTitle">取色说明 · 实拍 / 打印对照</h2>
+      </div>
+      <button class="modal-close" type="button" data-close="samplingModal" aria-label="关闭取色说明">
+        <svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="sampling-lead">
+      <div>
+        <p>取样对象分为官方实拍中的建筑本体与打印实物台阶：先按图片内嵌 ICC 转 sRGB，再在指定区域排除天空、树木、地面、车辆、人物、桌面、手、高光与阴影，取中位色。逐行注明来源，官方参考实拍不在展厅公开展示。</p>
+        <div class="sampling-source">参考实拍：nankai_library_news_01.jpg（800×533）· 打印实物：1拼装.jpg（仅基座/台阶）<br>02 为馆内闸机，不用于外观取色</div>
+      </div>
+      <span class="sampling-count">6 个分区 · 3 项近似</span>
+    </div>
+    <div class="sampling-grid">
+      <article class="sample-card">
+        <div class="sample-head">
+          <span class="sample-swatch" style="--sw:#d4cfc5" aria-hidden="true"></span>
+          <div><b>基座 / 台阶</b><span>模型区 · 最低层</span></div>
+          <em class="sample-badge">实测</em>
+        </div>
+        <dl class="sample-detail">
+          <div><dt>取样照片</dt><dd>1拼装.jpg（打印实物）</dd></div>
+          <div><dt>取样区域</dt><dd>x 2100–2350 · y 1810–1860（模型正前台阶左上平台）</dd></div>
+          <div><dt>sRGB</dt><dd>#d4cfc5</dd></div>
+          <div><dt>说明</dt><dd>包含底部台基与正面阶梯。只取受光均匀的台阶平面，过滤桌面反光、阴影、手和背景；保留打印件的暖白光。</dd></div>
+        </dl>
+      </article>
+      <article class="sample-card">
+        <div class="sample-head">
+          <span class="sample-swatch" style="--sw:#a5766e" aria-hidden="true"></span>
+          <div><b>墙体主色</b><span>模型区 · 墙体</span></div>
+          <em class="sample-badge">实测</em>
+        </div>
+        <dl class="sample-detail">
+          <div><dt>取样照片</dt><dd>nankai_library_news_01.jpg（参考实拍）</dd></div>
+          <div><dt>取样区域</dt><dd>x 220–545 · y 160–275</dd></div>
+          <div><dt>sRGB</dt><dd>#a5766e</dd></div>
+          <div><dt>说明</dt><dd>官方实拍红褐陶板/石材肋主面中位色；浅灰石材为次色，排除窗带、天空和高光。</dd></div>
+        </dl>
+      </article>
+      <article class="sample-card">
+        <div class="sample-head">
+          <span class="sample-swatch" style="--sw:#485055" aria-hidden="true"></span>
+          <div><b>窗 / 玻璃带</b><span>模型区 · 深色窗带</span></div>
+          <em class="sample-badge">实测</em>
+        </div>
+        <dl class="sample-detail">
+          <div><dt>取样照片</dt><dd>nankai_library_news_01.jpg（参考实拍）</dd></div>
+          <div><dt>取样区域</dt><dd>x 560–790 · y 150–290</dd></div>
+          <div><dt>sRGB</dt><dd>#485055</dd></div>
+          <div><dt>说明</dt><dd>官方实拍右侧立面深色竖向窗带中位色；排除天空反射与高光。</dd></div>
+        </dl>
+      </article>
+      <article class="sample-card">
+        <div class="sample-head">
+          <span class="sample-swatch" style="--sw:#b0ada2" aria-hidden="true"></span>
+          <div><b>屋面</b><span>模型区 · 屋檐与屋面</span></div>
+          <em class="sample-badge is-approx">近似</em>
+        </div>
+        <dl class="sample-detail">
+          <div><dt>取样照片</dt><dd>nankai_library_news_01.jpg（参考实拍）</dd></div>
+          <div><dt>取样区域</dt><dd>x 250–650 · y 55–105</dd></div>
+          <div><dt>sRGB</dt><dd>#b0ada2</dd></div>
+          <div><dt>说明</dt><dd>建筑屋顶顶面未入镜；取大型檐口/屋面边梁可见面中位色，近似。</dd></div>
+        </dl>
+      </article>
+      <article class="sample-card">
+        <div class="sample-head">
+          <span class="sample-swatch" style="--sw:#2f3b45" aria-hidden="true"></span>
+          <div><b>太阳能板</b><span>模型区 · 最高屋面</span></div>
+          <em class="sample-badge is-approx">近似</em>
+        </div>
+        <dl class="sample-detail">
+          <div><dt>取样照片</dt><dd>—（屋顶光伏阵列未入镜）</dd></div>
+          <div><dt>取样区域</dt><dd>—（无直接样本）</dd></div>
+          <div><dt>sRGB</dt><dd>#2f3b45</dd></div>
+          <div><dt>说明</dt><dd>官方实拍无法辨认板面；采用深色板面视觉近似，不冒充实测色。</dd></div>
+        </dl>
+      </article>
+      <article class="sample-card">
+        <div class="sample-head">
+          <span class="sample-swatch" style="--sw:#6f7377" aria-hidden="true"></span>
+          <div><b>栏杆 / 金属</b><span>模型区 · 屋面栏杆</span></div>
+          <em class="sample-badge is-approx">近似</em>
+        </div>
+        <dl class="sample-detail">
+          <div><dt>取样照片</dt><dd>—（真楼栏杆不可辨）</dd></div>
+          <div><dt>取样区域</dt><dd>—（无可用取样）</dd></div>
+          <div><dt>sRGB</dt><dd>#6f7377</dd></div>
+          <div><dt>说明</dt><dd>没有可用的真楼栏杆取样；采用中性金属灰近似，未使用背景物件。</dd></div>
+        </dl>
+      </article>
+    </div>
+    <div class="sampling-notes">
+      <div class="sampling-candidate">
+        <span class="sample-swatch" style="--sw:#b3bcbc" aria-hidden="true"></span>
+        <div>
+          <b>墙体亮部候选（未应用）</b>
+          <code>#b3bcbc</code>
+          <span>官方实拍立面亮部中位色（x 200–790 · y 140–275），主要来自浅色石材与白色网格；当前墙体仍应用 <code>#a5766e</code>。</span>
+        </div>
+      </div>
+      <p class="sampling-history"><b>墙体历史</b>：<code>#b3bcbc（整栋灰白试改）→ 已回退为 #a5766e（用户要求仅台阶改灰，其余保持真楼色）</code>。</p>
+      <p><b>打印取样</b>：主取 1拼装.jpg 正前左上台阶段；3与原建筑对比1.jpg 的台阶受天空蓝反射，1打印完成.jpg 的台阶较小且夹在阴影中，二者仅作核对、不参与数值。</p>
+      <p><b>基座对比</b>：打印实物取样 <code>#d4cfc5</code>；此前官方校准 <code>#cfd2d4</code>；RGB 差 <code>(+5, −3, −15)</code>，简单 ΔE76 ≈ 16.1；按“以打印实物为准”采用 <code>#d4cfc5</code>。</p>
+      <p><b>交叉验证</b>：06_打印实物 的 3/4 对比照真楼部分复核约 <code>#79726e / #55576a / #828d9e</code>（墙/窗/原基座），逆光下整体偏暗；墙与窗仍采用官方实拍 <code>#a5766e / #485055</code>，基座改用打印实物值。</p>
+      <p><b>补充检索</b>：图书馆官网页为动态渲染，未提取到额外外观图；05_图片与花絮视频 中同组照片与 06 的 3/4 相同；02 为馆内闸机。因此屋面顶面、太阳能板和屋面栏杆仍未辨出。</p>
+      <p><b>色彩管线</b>：采样值按 sRGB 记录；写入 Three.js 前按 sRGB EOTF 转为 linear 顶点色，渲染器以 sRGB 输出（r128 的 <code>sRGBEncoding</code> 等价管线）。</p>
+      <p><b>参考实拍</b>：两张官方图仅作取色依据，不在展厅公开展示。模型按几何启发式映射窗带，无法对应时将并入墙体并注明。</p>
+      <p class="sampling-request">如需更精确，可提供官方效果图或涂料色号。</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 离线依赖：全部为本地文件，不发起任何网络请求 -->
+<script src="lib/three.min.js"></script>
+<script src="lib/STLLoader.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="assets/model.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
